@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kas Digital Terpadu</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        
+        /* Loader Animation */
+        .loader {
+            border: 3px solid #f3f3f3; border-top: 3px solid #3b82f6; border-radius: 50%;
+            width: 30px; height: 30px; animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        /* Animations */
+        @keyframes slideIn { from { transform: translateY(-20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideRight { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+        
+        .alert-show { animation: slideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .editable-name-input { display: none; }
+        .editable-name-active .editable-name-text { display: none; }
+        .editable-name-active .editable-name-input { display: block; }
+    </style>
+</head>
+<body class="text-gray-800 antialiased h-screen flex flex-col md:flex-row overflow-hidden">
+
+    <!-- SIDEBAR (Desktop) -->
+    <aside class="w-64 bg-white shadow-lg hidden md:flex flex-col z-20 shrink-0 border-r border-gray-100">
+        <!-- Logo Section -->
+        <div class="p-8 border-b border-gray-50 flex flex-col items-center justify-center relative">
+            <div class="group cursor-pointer relative mb-4" onclick="document.getElementById('logo-upload').click()">
+                <div class="w-24 h-24 rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-50 flex items-center justify-center overflow-hidden shadow-inner ring-4 ring-white border border-gray-100">
+                    <img id="app-logo" src="" alt="Logo" class="w-full h-full object-cover hidden">
+                    <i id="default-logo-icon" class="fas fa-building-columns text-4xl text-blue-400"></i>
+                </div>
+                <div class="absolute inset-0 bg-black bg-opacity-40 rounded-2xl flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-200">
+                    <i class="fas fa-camera text-white text-xl"></i>
+                </div>
+                <input type="file" id="logo-upload" class="hidden" accept="image/*" onchange="changeLogo(event)">
+            </div>
+            
+            <!-- Editable App Name -->
+            <div id="app-name-container-desk" class="text-center group relative w-full px-2" onclick="editAppName('desk')">
+                <h1 id="app-name-desk" class="text-xl font-extrabold text-gray-800 tracking-tight editable-name-text cursor-pointer hover:text-blue-600 transition-colors" title="Klik untuk mengubah nama">RGN Brinka</h1>
+                <input type="text" id="app-name-input-desk" class="w-full text-center text-xl font-extrabold text-gray-800 border-b-2 border-blue-500 focus:outline-none bg-transparent editable-name-input" value="RGN Brinka" onblur="saveAppName('desk')" onkeypress="handleAppNameEnter(event, 'desk')">
+                <i class="fas fa-pencil-alt text-xs text-gray-400 opacity-0 group-hover:opacity-100 transition-opacity absolute right-0 top-2 editable-name-text"></i>
+            </div>
+            <p class="text-[11px] text-gray-400 font-medium tracking-widest uppercase mt-1">Sistem Pencatatan Kas</p>
+        </div>
+
+        <!-- Navigation -->
+        <nav class="flex-1 p-5 space-y-3">
+            <a href="#" onclick="showSection('dashboard')" id="nav-dashboard" class="nav-btn group flex items-center gap-4 px-4 py-3 bg-blue-50 text-blue-700 font-semibold rounded-xl transition-all">
+                <div class="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center group-hover:scale-110 transition-transform"><i class="fas fa-chart-pie"></i></div>
+                Dashboard
+            </a>
+            
+            <a href="#" onclick="handleRestrictedClick('input')" id="nav-input" class="nav-btn group flex items-center justify-between px-4 py-3 text-gray-500 hover:bg-gray-50 hover:text-gray-800 font-medium rounded-xl transition-all">
+                <div class="flex items-center gap-4">
+                    <div class="w-8 h-8 rounded-lg bg-gray-100 text-gray-500 flex items-center justify-center group-hover:scale-110 transition-transform"><i class="fas fa-hand-holding-dollar"></i></div>
+                    Input Kas
+                </div>
+                <i id="lock-icon-desk" class="fas fa-lock text-[10px] text-gray-400"></i>
+            </a>
+
+            <a href="#" onclick="showSection('members')" id="nav-members" class="nav-btn group flex items-center gap-4 px-4 py-3 text-gray-500 hover:bg-gray-50 hover:text-gray-800 font-medium rounded-xl transition-all">
+                <div class="w-8 h-8 rounded-lg bg-gray-100 text-gray-500 flex items-center justify-center group-hover:scale-110 transition-transform"><i class="fas fa-users"></i></div>
+                Daftar Anggota
+            </a>
+        </nav>
+    </aside>
+
+    <!-- MOBILE HEADER -->
+    <header class="md:hidden bg-white shadow-sm p-4 flex justify-between items-center z-20 shrink-0 sticky top-0">
+        <div class="flex items-center gap-3">
+             <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-50 to-indigo-50 flex items-center justify-center overflow-hidden shadow-sm border border-gray-100 relative cursor-pointer" onclick="document.getElementById('logo-upload-mobile').click()">
+                <img id="app-logo-mobile" src="" alt="Logo" class="w-full h-full object-cover hidden">
+                <i id="default-logo-icon-mobile" class="fas fa-building-columns text-blue-400"></i>
+                 <div class="absolute inset-0 bg-black bg-opacity-30 flex items-center justify-center opacity-0 hover:opacity-100">
+                    <i class="fas fa-camera text-white text-[10px]"></i>
+                </div>
+            </div>
+            <input type="file" id="logo-upload-mobile" class="hidden" accept="image/*" onchange="changeLogo(event)">
+            
+            <div id="app-name-container-mob" onclick="editAppName('mob')" class="relative flex items-center">
+                <div class="editable-name-text">
+                    <h1 id="app-name-mob" class="text-lg font-extrabold text-gray-800 leading-tight tracking-tight">RGN Brinka</h1>
+                    <p class="text-[10px] text-gray-400 font-medium tracking-wider uppercase">Sistem Kas</p>
+                </div>
+                <input type="text" id="app-name-input-mob" class="w-32 text-lg font-extrabold text-gray-800 border-b border-blue-500 focus:outline-none bg-transparent editable-name-input" value="RGN Brinka" onblur="saveAppName('mob')" onkeypress="handleAppNameEnter(event, 'mob')">
+            </div>
+        </div>
+        <button onclick="toggleMobileMenu()" class="w-10 h-10 rounded-lg bg-gray-50 text-gray-600 hover:bg-gray-100 flex items-center justify-center focus:outline-none transition-colors">
+            <i class="fas fa-bars text-xl"></i>
+        </button>
+    </header>
+
+    <!-- MOBILE MENU OVERLAY -->
+    <div id="mobileMenu" class="fixed inset-0 bg-gray-900 bg-opacity-50 backdrop-blur-sm z-50 hidden transition-opacity">
+        <div class="bg-white w-72 h-full shadow-2xl flex flex-col transition-transform transform -translate-x-full" id="mobileMenuPanel">
+            <div class="p-5 border-b flex justify-between items-center bg-gray-50">
+                <span class="font-bold text-gray-800 tracking-tight">Menu Navigasi</span>
+                <button onclick="toggleMobileMenu()" class="w-8 h-8 rounded-full bg-gray-200 text-gray-600 hover:bg-gray-300 flex items-center justify-center">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <nav class="flex-1 p-5 space-y-2">
+                <a href="#" onclick="showSection('dashboard'); toggleMobileMenu()" class="flex items-center gap-4 px-4 py-3 text-gray-700 hover:bg-blue-50 hover:text-blue-700 rounded-xl font-medium">
+                    <i class="fas fa-chart-pie w-5 text-center text-gray-400"></i> Dashboard
+                </a>
+                
+                <a href="#" onclick="handleRestrictedClick('input'); toggleMobileMenu()" class="flex items-center justify-between px-4 py-3 text-gray-700 hover:bg-blue-50 hover:text-blue-700 rounded-xl font-medium">
+                    <div class="flex items-center gap-4">
+                        <i class="fas fa-hand-holding-dollar w-5 text-center text-gray-400"></i> Input Kas
+                    </div>
+                     <i id="lock-icon-mob" class="fas fa-lock text-[10px] text-gray-300"></i>
+                </a>
+
+                <a href="#" onclick="showSection('members'); toggleMobileMenu()" class="flex items-center gap-4 px-4 py-3 text-gray-700 hover:bg-blue-50 hover:text-blue-700 rounded-xl font-medium">
+                    <i class="fas fa-users w-5 text-center text-gray-400"></i> Daftar Anggota
+                </a>
+            </nav>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="flex-1 flex flex-col relative overflow-hidden bg-transparent">
+        
+        <!-- GLOBAL ALERT (Loading / Error / Success) -->
+        <div id="global-alert" class="absolute top-6 left-1/2 transform -translate-x-1/2 z-50 hidden min-w-[300px] max-w-md w-[90%] shadow-xl rounded-xl">
+            <!-- Content injected by JS -->
+        </div>
+
+        <!-- Scrollable Container -->
+        <div class="flex-1 overflow-y-auto p-4 md:p-8 w-full">
+
+            <!-- SECTION: DASHBOARD -->
+            <section id="section-dashboard" class="block animate-[fadeIn_0.4s_ease-out]">
+                <div class="mb-8">
+                    <h2 class="text-3xl font-extrabold text-gray-800 tracking-tight">Ringkasan Kas</h2>
+                    <p class="text-sm text-gray-500 mt-1">Pantau total keuangan dan riwayat transaksi.</p>
+                </div>
+
+                <!-- Total Card -->
+                <div class="bg-gradient-to-br from-blue-600 to-indigo-700 rounded-2xl shadow-lg shadow-blue-500/30 p-8 mb-8 text-white relative overflow-hidden">
+                    <div class="absolute top-0 right-0 -mt-4 -mr-4 w-32 h-32 bg-white opacity-10 rounded-full blur-2xl"></div>
+                    <div class="absolute bottom-0 left-0 -mb-4 -ml-4 w-24 h-24 bg-blue-400 opacity-20 rounded-full blur-xl"></div>
+                    
+                    <div class="relative z-10 flex items-center justify-between">
+                        <div>
+                            <p class="text-blue-100 text-sm font-medium mb-2 flex items-center gap-2">
+                                <i class="fas fa-wallet opacity-70"></i> Total Saldo Kas
+                            </p>
+                            <h3 class="text-4xl md:text-5xl font-extrabold tracking-tight" id="total-kas">Rp 0</h3>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- History Section -->
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                    <div class="p-6 border-b border-gray-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-gray-50/50">
+                        <h3 class="text-lg font-bold text-gray-800 flex items-center gap-2">
+                            <div class="w-8 h-8 rounded-lg bg-white border border-gray-100 flex items-center justify-center shadow-sm"><i class="fas fa-clock-rotate-left text-gray-400"></i></div> 
+                            Riwayat Transaksi
+                        </h3>
+                        
+                        <!-- Filter Controls -->
+                        <div class="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+                            <div class="relative w-full sm:w-auto">
+                                <i class="fas fa-calendar absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 text-sm"></i>
+                                <input type="date" id="filter-tanggal" class="w-full text-sm border border-gray-200 rounded-xl pl-9 pr-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all bg-white" onchange="filterRiwayat()">
+                            </div>
+                            <div class="relative w-full sm:w-auto">
+                                <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 text-sm"></i>
+                                <input type="text" id="filter-nama" placeholder="Cari nama..." class="w-full text-sm border border-gray-200 rounded-xl pl-9 pr-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all bg-white" onkeyup="filterRiwayat()">
+                            </div>
+                            <div class="flex gap-2">
+                                <button onclick="resetFilter()" class="flex-1 sm:flex-none text-xs bg-gray-100 hover:bg-gray-200 text-gray-600 font-medium px-4 py-2 rounded-xl transition-colors">Reset</button>
+                                <button onclick="loadDashboardData()" class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 hover:bg-blue-100 flex items-center justify-center transition-colors shadow-sm" title="Refresh Data">
+                                    <i class="fas fa-sync-alt"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-white text-gray-400 text-[11px] font-bold uppercase tracking-wider border-b border-gray-100">
+                                    <th class="p-5">Tanggal</th>
+                                    <th class="p-5">Nama Anggota</th>
+                                    <th class="p-5 text-right">Nominal</th>
+                                    <th class="p-5">Keterangan</th>
+                                </tr>
+                            </thead>
+                            <tbody id="riwayat-table-body" class="text-sm text-gray-600 divide-y divide-gray-50">
+                                <!-- Data will be injected here -->
+                                <tr>
+                                    <td colspan="4" class="p-10 text-center">
+                                        <div class="loader mx-auto mb-3 border-gray-200 border-t-blue-500"></div>
+                                        <span class="text-gray-400 font-medium">Memuat data dari Spreadsheet...</span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION: INPUT KAS (Restricted) -->
+            <section id="section-input" class="hidden animate-[fadeIn_0.4s_ease-out]">
+                <div class="mb-8">
+                    <h2 class="text-3xl font-extrabold text-gray-800 tracking-tight">Input Pemasukan</h2>
+                    <p class="text-sm text-gray-500 mt-1">Catat setoran kas dari anggota ke dalam sistem.</p>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:p-8 max-w-2xl mx-auto relative overflow-hidden">
+                    <div class="absolute top-0 right-0 w-32 h-32 bg-blue-50 rounded-full blur-3xl -mr-10 -mt-10 pointer-events-none"></div>
+                    
+                    <form id="form-kas" onsubmit="submitForm(event)" class="relative z-10">
+                        <div class="space-y-6">
+                            
+                            <!-- Tanggal -->
+                            <div>
+                                <label for="tanggal" class="block text-sm font-semibold text-gray-700 mb-2">Tanggal Setor</label>
+                                <input type="date" id="tanggal" required
+                                    class="w-full rounded-xl border border-gray-200 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all bg-gray-50 focus:bg-white text-gray-800">
+                            </div>
+
+                            <!-- Nama Anggota -->
+                            <div>
+                                <label for="nama" class="block text-sm font-semibold text-gray-700 mb-2">Nama Anggota</label>
+                                <div class="relative">
+                                    <select id="nama" required
+                                        class="w-full rounded-xl border border-gray-200 pl-4 pr-10 py-3 appearance-none focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all bg-gray-50 focus:bg-white text-gray-800 font-medium">
+                                        <option value="" disabled selected>-- Pilih Nama Anggota --</option>
+                                        <!-- Options injected by JS -->
+                                        <option value="Lainnya" class="font-bold text-blue-600 bg-blue-50">➕ Tambah Nama Manual...</option>
+                                    </select>
+                                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-gray-400">
+                                        <i class="fas fa-chevron-down text-sm"></i>
+                                    </div>
+                                </div>
+                                <input type="text" id="nama_manual" placeholder="Ketik nama lengkap disini..." class="hidden mt-3 w-full rounded-xl border border-gray-200 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 bg-white text-gray-800 shadow-sm">
+                            </div>
+
+                            <!-- Nominal -->
+                            <div>
+                                <label for="nominal" class="block text-sm font-semibold text-gray-700 mb-2">Jumlah Nominal</label>
+                                <div class="relative">
+                                    <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                                        <span class="text-gray-400 font-medium">Rp</span>
+                                    </div>
+                                    <input type="text" id="nominal_display" placeholder="0" required
+                                        class="w-full rounded-xl border border-gray-200 pl-12 pr-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all bg-gray-50 focus:bg-white text-gray-900 text-xl font-bold tracking-wide"
+                                        oninput="formatInputRupiah(this)">
+                                    <input type="hidden" id="nominal" required>
+                                </div>
+                            </div>
+
+                            <!-- Keterangan -->
+                            <div>
+                                <label for="keterangan" class="block text-sm font-semibold text-gray-700 mb-2">Keterangan Tambahan <span class="text-gray-400 font-normal text-xs ml-1">(Opsional)</span></label>
+                                <textarea id="keterangan" rows="3" placeholder="Contoh: Pembayaran kas bulan Januari..."
+                                    class="w-full rounded-xl border border-gray-200 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all bg-gray-50 focus:bg-white text-gray-800 resize-none"></textarea>
+                            </div>
+
+                            <!-- Submit Button -->
+                            <div class="pt-4 border-t border-gray-50">
+                                <button type="submit" id="btn-submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-xl shadow-lg shadow-blue-500/30 hover:shadow-blue-500/50 transform hover:-translate-y-0.5 transition-all flex justify-center items-center gap-3">
+                                    <i class="fas fa-cloud-arrow-up text-lg"></i> Simpan Transaksi
+                                </button>
+                            </div>
+
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <!-- SECTION: ANGGOTA -->
+            <section id="section-members" class="hidden animate-[fadeIn_0.4s_ease-out]">
+                 <div class="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                    <div>
+                        <h2 class="text-3xl font-extrabold text-gray-800 tracking-tight">Daftar Anggota</h2>
+                        <p class="text-sm text-gray-500 mt-1">Kelola data anggota yang terdaftar.</p>
+                    </div>
+                    <button onclick="loadNames()" class="text-blue-600 hover:text-blue-700 bg-white border border-blue-100 hover:border-blue-200 shadow-sm px-5 py-2.5 rounded-xl text-sm font-semibold transition-all flex items-center gap-2 self-start sm:self-auto">
+                        <i class="fas fa-sync-alt"></i> Refresh Data
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- List Container -->
+                    <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                        <div class="p-5 border-b border-gray-50 bg-gray-50/50">
+                            <h3 class="font-bold text-gray-700"><i class="fas fa-address-book text-gray-400 mr-2"></i> Database Anggota</h3>
+                        </div>
+                        <ul id="members-list" class="divide-y divide-gray-50">
+                            <!-- Data injected by JS -->
+                            <li class="p-10 text-center">
+                                <div class="loader mx-auto mb-3 border-gray-200 border-t-blue-500"></div>
+                                <span class="text-gray-400 font-medium">Memuat daftar anggota...</span>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Add New Member (Restricted to Admin) -->
+                    <div class="lg:col-span-1">
+                         <div id="add-member-container" class="bg-gradient-to-b from-white to-blue-50/30 rounded-2xl shadow-sm border border-blue-100 p-6 hidden sticky top-4">
+                            <div class="w-12 h-12 rounded-full bg-blue-100 text-blue-500 flex items-center justify-center mb-4">
+                                <i class="fas fa-user-plus text-xl"></i>
+                            </div>
+                            <h3 class="font-bold text-gray-800 mb-1">Tambah Anggota</h3>
+                            <p class="text-xs text-gray-500 mb-5">Daftarkan nama baru ke dalam sistem.</p>
+                            
+                            <form onsubmit="submitNewMember(event)">
+                                <div class="mb-4">
+                                    <input type="text" id="new-member-name" placeholder="Nama Lengkap" required
+                                        class="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 bg-white">
+                                </div>
+                                <button type="submit" id="btn-add-member" class="w-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold py-3 rounded-xl transition-all shadow-md shadow-blue-500/20">
+                                    Simpan Anggota
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- MODAL: PASSWORD VERIFICATION -->
+    <div id="password-modal" class="fixed inset-0 bg-gray-900 bg-opacity-60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 transition-opacity">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden transform transition-all animate-[slideIn_0.3s_cubic-bezier(0.16,1,0.3,1)]">
+            <div class="p-6 border-b border-gray-50 bg-gradient-to-r from-blue-600 to-indigo-600 text-white flex justify-between items-center">
+                <h3 class="font-bold text-lg flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center"><i class="fas fa-lock"></i></div>
+                    Otorisasi Admin
+                </h3>
+                <button onclick="closePasswordModal()" class="text-white/70 hover:text-white transition-colors"><i class="fas fa-times text-xl"></i></button>
+            </div>
+            <div class="p-7">
+                <p class="text-sm text-gray-500 mb-6 leading-relaxed">Fitur ini memerlukan akses khusus. Masukkan kata sandi admin Anda (Default: <b>admin123</b>).</p>
+                <form onsubmit="verifyPassword(event)">
+                    <div class="mb-5">
+                        <label class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Kata Sandi</label>
+                        <div class="relative">
+                            <i class="fas fa-key absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                            <input type="password" id="admin-password" placeholder="••••••••" required
+                                class="w-full rounded-xl border border-gray-200 pl-11 pr-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all bg-gray-50 focus:bg-white text-gray-800">
+                        </div>
+                        <p id="password-error" class="text-red-500 text-xs font-medium mt-2 hidden flex items-center gap-1"><i class="fas fa-circle-exclamation"></i> <span></span></p>
+                    </div>
+                    <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-xl shadow-md shadow-blue-500/30 transition-all flex justify-center items-center gap-2">
+                        Buka Akses <i class="fas fa-arrow-right-to-bracket"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT -->
+    <script>
+        // --- 1. CONFIGURATION ---
+        // GANTI TEXT DI BAWAH INI DENGAN URL WEB APP APPS SCRIPT ANDA
+        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby5bsTtKJQ0Psu_CT9-4eD9Z83HHF8wnJtlpIwDKBKAMh3i2xjylrMm5v0hAgXiNlI5cg/exec'; 
+        
+        // Konstanta tidak lagi digunakan untuk localStorage
+        // const STORAGE_KEY_LOGO = 'rgn_kas_logo';
+        // const STORAGE_KEY_APP_NAME = 'rgn_app_name';
+        
+        let membersData = [];
+        let allRiwayatData = []; 
+        let isAdminUnlocked = false; 
+        let targetSection = null; 
+
+        // --- INITIALIZATION ---
+        window.onload = function() {
+            document.getElementById('tanggal').valueAsDate = new Date();
+
+            if (SCRIPT_URL === 'URL_APPS_SCRIPT_ANDA_DISINI' || SCRIPT_URL === '') {
+                showAlert('error', "Sistem belum terhubung. Ganti SCRIPT_URL di dalam file HTML.", true);
+            } else {
+                // Sekarang initData akan memuat pengaturan dari Spreadsheet
+                initData();
+            }
+
+            document.getElementById('nama').addEventListener('change', function(e) {
+                const manualInput = document.getElementById('nama_manual');
+                if (e.target.value === 'Lainnya') {
+                    manualInput.classList.remove('hidden');
+                    manualInput.required = true;
+                    manualInput.focus();
+                } else {
+                    manualInput.classList.add('hidden');
+                    manualInput.required = false;
+                    manualInput.value = '';
+                }
+            });
+        }
+
+        async function initData() {
+            showAlert('loading', 'Menghubungkan ke server...');
+            // Ambil semua data secara paralel dari Spreadsheet
+            await Promise.all([loadDashboardData(), loadNames(), loadAppSettings()]);
+            const alertBox = document.getElementById('global-alert');
+            if(alertBox.classList.contains('bg-blue-500')) { // hide loading alert
+                alertBox.classList.add('hidden');
+            }
+        }
+
+        // --- APP SETTINGS (NAME & LOGO) FROM SPREADSHEET ---
+        async function loadAppSettings() {
+             if (!SCRIPT_URL) return;
+             try {
+                const response = await fetch(SCRIPT_URL + '?action=getAppSettings');
+                const textResponse = await response.text();
+                if(textResponse.trim().startsWith('<!DOCTYPE html>')) return;
+                
+                const result = JSON.parse(textResponse);
+                if (result.status === 'success') {
+                    // Update Nama
+                    const appName = result.appName || 'RGN Brinka';
+                    document.getElementById('app-name-desk').innerText = appName;
+                    document.getElementById('app-name-mob').innerText = appName;
+                    document.getElementById('app-name-input-desk').value = appName;
+                    document.getElementById('app-name-input-mob').value = appName;
+
+                    // Update Logo
+                    if (result.appLogo) {
+                        applyLogoUI(result.appLogo);
+                    }
+                }
+             } catch (error) {
+                 console.error("Gagal memuat pengaturan:", error);
+             }
+        }
+
+        async function saveSettingToSpreadsheet(key, value) {
+            try {
+                const response = await fetch(SCRIPT_URL, { 
+                    method: 'POST', 
+                    body: JSON.stringify({ action: 'saveAppSettings', key: key, value: value }) 
+                });
+                const result = await response.json();
+                if(result.status !== 'success') {
+                    showAlert('error', `Gagal menyimpan ${key} ke server.`);
+                }
+            } catch (error) {
+                showAlert('error', `Gagal terhubung ke server untuk menyimpan ${key}.`);
+            }
+        }
+
+        // --- EDIT APP NAME FEATURES ---
+        function editAppName(type) {
+            // Hanya izinkan edit jika admin unlocked
+            if (!isAdminUnlocked) {
+                showAlert('error', 'Akses ditolak. Buka menu Input Kas untuk login admin terlebih dahulu.');
+                return;
+            }
+            const container = document.getElementById(`app-name-container-${type}`);
+            const input = document.getElementById(`app-name-input-${type}`);
+            
+            container.classList.add('editable-name-active');
+            input.focus();
+            input.setSelectionRange(0, input.value.length);
+        }
+
+        async function saveAppName(type) {
+            const container = document.getElementById(`app-name-container-${type}`);
+            const input = document.getElementById(`app-name-input-${type}`);
+            const newName = input.value.trim() || 'RGN Brinka'; 
+            
+            // Update UI
+            document.getElementById('app-name-desk').innerText = newName;
+            document.getElementById('app-name-mob').innerText = newName;
+            
+            container.classList.remove('editable-name-active');
+
+            // Save to Spreadsheet
+            showAlert('loading', 'Menyimpan nama baru ke server...');
+            await saveSettingToSpreadsheet('Nama Aplikasi', newName);
+            showAlert('success', 'Nama aplikasi berhasil diperbarui!');
+        }
+
+        function handleAppNameEnter(event, type) {
+            if (event.key === 'Enter') {
+                event.preventDefault(); 
+                saveAppName(type);
+                document.getElementById(`app-name-input-${type}`).blur(); 
+            }
+        }
+
+        // --- LOGO UPLOAD COMPRESSION & SAVE ---
+        function changeLogo(event) {
+             // Hanya izinkan edit jika admin unlocked
+            if (!isAdminUnlocked) {
+                showAlert('error', 'Akses ditolak. Buka menu Input Kas untuk login admin terlebih dahulu.');
+                return;
+            }
+
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = new Image();
+                    img.onload = async function() {
+                        const canvas = document.createElement('canvas');
+                        // Kompresi ketat agar muat di cell Spreadsheet (maks ~50kb)
+                        const MAX_WIDTH = 200; 
+                        const MAX_HEIGHT = 200;
+                        let width = img.width;
+                        let height = img.height;
+
+                        if (width > height) { if (width > MAX_WIDTH) { height *= MAX_WIDTH / width; width = MAX_WIDTH; } } 
+                        else { if (height > MAX_HEIGHT) { width *= MAX_HEIGHT / height; height = MAX_HEIGHT; } }
+                        
+                        canvas.width = width; canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+                        
+                        // Kualitas diturunkan sedikit agar size string base64 tidak terlalu besar untuk Google Sheets
+                        const dataUrl = canvas.toDataURL('image/jpeg', 0.6); 
+                        
+                        applyLogoUI(dataUrl);
+                        
+                        // Simpan ke spreadsheet
+                        showAlert('loading', 'Mengunggah logo ke server...');
+                        await saveSettingToSpreadsheet('Logo Aplikasi', dataUrl);
+                        showAlert('success', 'Logo berhasil diperbarui dan disinkronisasi!');
+                    }
+                    img.src = e.target.result;
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function applyLogoUI(dataUrl) {
+            document.getElementById('app-logo').src = dataUrl;
+            document.getElementById('app-logo').classList.remove('hidden');
+            document.getElementById('default-logo-icon').classList.add('hidden');
+            
+            document.getElementById('app-logo-mobile').src = dataUrl;
+            document.getElementById('app-logo-mobile').classList.remove('hidden');
+            document.getElementById('default-logo-icon-mobile').classList.add('hidden');
+        }
+
+        // --- NAVIGATION & ACCESS CONTROL ---
+        function handleRestrictedClick(sectionId) {
+            if (isAdminUnlocked) {
+                proceedShowSection(sectionId);
+            } else {
+                openPasswordModal(sectionId);
+            }
+        }
+
+        function showSection(sectionId) {
+            proceedShowSection(sectionId);
+        }
+
+        function proceedShowSection(sectionId) {
+            document.getElementById('section-dashboard').classList.add('hidden');
+            document.getElementById('section-input').classList.add('hidden');
+            document.getElementById('section-members').classList.add('hidden');
+            
+            document.querySelectorAll('.nav-btn').forEach(el => {
+                el.classList.remove('bg-blue-50', 'text-blue-700', 'font-semibold');
+                el.classList.add('text-gray-500');
+                // Reset icon background
+                const iconBg = el.querySelector('div');
+                if(iconBg) {
+                    iconBg.classList.remove('bg-blue-100', 'text-blue-600');
+                    iconBg.classList.add('bg-gray-100', 'text-gray-500');
+                }
+            });
+
+            document.getElementById('section-' + sectionId).classList.remove('hidden');
+            
+            const activeNav = document.getElementById('nav-' + sectionId);
+            if(activeNav) {
+                activeNav.classList.remove('text-gray-500', 'hover:bg-gray-50');
+                activeNav.classList.add('bg-blue-50', 'text-blue-700', 'font-semibold');
+                const iconBg = activeNav.querySelector('div');
+                if(iconBg) {
+                    iconBg.classList.remove('bg-gray-100', 'text-gray-500');
+                    iconBg.classList.add('bg-blue-100', 'text-blue-600');
+                }
+            }
+
+            if(sectionId === 'input' && membersData.length === 0 && SCRIPT_URL) {
+                loadNames(); 
+            }
+        }
+
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobileMenu');
+            const panel = document.getElementById('mobileMenuPanel');
+            
+            if (menu.classList.contains('hidden')) {
+                menu.classList.remove('hidden');
+                setTimeout(() => panel.classList.remove('-translate-x-full'), 10);
+            } else {
+                panel.classList.add('-translate-x-full');
+                setTimeout(() => menu.classList.add('hidden'), 300);
+            }
+        }
+
+        // --- FORMATTING UTILITIES ---
+        function formatRupiah(number) {
+            return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(number);
+        }
+
+        function formatInputRupiah(input) {
+            let val = input.value.replace(/[^0-9]/g, '');
+            if (val === '') {
+                input.value = '';
+                document.getElementById('nominal').value = '';
+                return;
+            }
+            document.getElementById('nominal').value = val;
+            input.value = new Intl.NumberFormat('id-ID').format(val);
+        }
+
+        function formatDate(dateString) {
+            if(!dateString) return '-';
+            const date = new Date(dateString);
+            if(isNaN(date.getTime())) return dateString;
+            return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+        }
+
+        function showAlert(type, message, persistent = false) {
+            const alertBox = document.getElementById('global-alert');
+            alertBox.className = 'absolute top-6 left-1/2 transform -translate-x-1/2 z-50 min-w-[300px] max-w-md w-[90%] shadow-xl rounded-xl alert-show p-4 text-white flex items-center justify-between gap-4 font-medium';
+            
+            let icon = '';
+            if (type === 'success') {
+                alertBox.classList.add('bg-gradient-to-r', 'from-emerald-500', 'to-green-500');
+                icon = '<i class="fas fa-circle-check text-2xl"></i>';
+            } else if (type === 'error') {
+                alertBox.classList.add('bg-gradient-to-r', 'from-red-500', 'to-rose-500');
+                icon = '<i class="fas fa-circle-exclamation text-2xl"></i>';
+            } else if (type === 'loading') {
+                alertBox.classList.add('bg-gradient-to-r', 'from-blue-500', 'to-indigo-500');
+                icon = '<div class="w-6 h-6 border-3 border-white/30 border-t-white rounded-full animate-spin"></div>';
+            }
+
+            alertBox.innerHTML = `
+                <div class="flex items-center gap-3">
+                    ${icon}
+                    <span class="text-sm">${message}</span>
+                </div>
+                ${!persistent && type !== 'loading' ? `<button onclick="this.parentElement.classList.add('hidden')" class="text-white/70 hover:text-white transition-colors p-1"><i class="fas fa-times"></i></button>` : ''}
+            `;
+            
+            alertBox.classList.remove('hidden');
+            
+            if (!persistent && type !== 'loading') {
+                setTimeout(() => { alertBox.classList.add('hidden'); }, 4000);
+            }
+        }
+
+        // --- DATA FETCHING & RENDERING ---
+        async function loadDashboardData() {
+            if (!SCRIPT_URL) return;
+            try {
+                const response = await fetch(SCRIPT_URL + '?action=getDashboardData');
+                const textResponse = await response.text();
+                
+                if(textResponse.trim().startsWith('<!DOCTYPE html>')) {
+                    throw new Error("URL salah atau Izin akses Apps Script belum 'Anyone'.");
+                }
+                const result = JSON.parse(textResponse);
+                if (result.status === 'success') {
+                    document.getElementById('total-kas').innerText = formatRupiah(result.totalKas);
+                    allRiwayatData = result.riwayat.reverse(); 
+                    renderRiwayat(allRiwayatData); 
+                }
+            } catch (error) {
+                showAlert('error', error.message, true);
+                document.getElementById('riwayat-table-body').innerHTML = `<tr><td colspan="4" class="py-8 px-4 text-center text-red-500 font-medium"><i class="fas fa-triangle-exclamation mr-2"></i> ${error.message}</td></tr>`;
+            }
+        }
+
+        function renderRiwayat(dataToRender) {
+            const tbody = document.getElementById('riwayat-table-body');
+            tbody.innerHTML = '';
+            if (dataToRender.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="p-10 text-center text-gray-400 font-medium">Belum ada data transaksi.</td></tr>';
+                return;
+            }
+            dataToRender.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-blue-50/50 transition-colors group';
+                tr.innerHTML = `
+                    <td class="p-5 whitespace-nowrap text-gray-500 font-medium group-hover:text-blue-600 transition-colors">${formatDate(row.tanggal)}</td>
+                    <td class="p-5 font-bold text-gray-800">${row.nama}</td>
+                    <td class="p-5 text-right font-extrabold text-emerald-600">${formatRupiah(row.nominal)}</td>
+                    <td class="p-5 text-gray-500 max-w-xs truncate" title="${row.keterangan}">${row.keterangan || '-'}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function filterRiwayat() {
+            const tglFilter = document.getElementById('filter-tanggal').value;
+            const namaFilter = document.getElementById('filter-nama').value.toLowerCase();
+            const filteredData = allRiwayatData.filter(row => {
+                let rowDate = '';
+                if(row.tanggal) {
+                    const d = new Date(row.tanggal);
+                    if(!isNaN(d)) rowDate = d.toISOString().split('T')[0];
+                }
+                const matchTanggal = tglFilter === '' || rowDate === tglFilter;
+                const matchNama = row.nama.toLowerCase().includes(namaFilter);
+                return matchTanggal && matchNama;
+            });
+            renderRiwayat(filteredData);
+        }
+
+        function resetFilter() {
+            document.getElementById('filter-tanggal').value = '';
+            document.getElementById('filter-nama').value = '';
+            renderRiwayat(allRiwayatData);
+        }
+
+        async function loadNames() {
+            if (!SCRIPT_URL) return;
+            try {
+                const response = await fetch(SCRIPT_URL + '?action=getNames');
+                const textResponse = await response.text();
+                if(textResponse.trim().startsWith('<!DOCTYPE html>')) return;
+                
+                const result = JSON.parse(textResponse);
+                if (result.status === 'success') {
+                    membersData = result.names;
+                    updateSelectOptions();
+                    renderMembersList();
+                }
+            } catch (error) {
+                console.error(error);
+            }
+        }
+
+        function updateSelectOptions() {
+            const select = document.getElementById('nama');
+            while (select.options.length > 2) { select.remove(1); }
+            membersData.sort().forEach(name => {
+                const option = document.createElement('option');
+                option.value = name; option.text = name;
+                select.add(option, select.options.length - 1); 
+            });
+        }
+
+        function renderMembersList() {
+            const list = document.getElementById('members-list');
+            list.innerHTML = '';
+            if(membersData.length === 0) {
+                list.innerHTML = '<li class="p-10 text-center text-gray-400 font-medium">Belum ada anggota.</li>';
+                return;
+            }
+            membersData.sort().forEach((name, index) => {
+                const li = document.createElement('li');
+                li.className = 'p-5 flex items-center justify-between hover:bg-blue-50/50 transition-colors group';
+                li.innerHTML = `
+                    <div class="flex items-center gap-4">
+                        <div class="w-10 h-10 rounded-full bg-gray-100 text-gray-500 group-hover:bg-blue-100 group-hover:text-blue-600 flex items-center justify-center font-bold text-sm transition-colors">
+                            ${index + 1}
+                        </div>
+                        <span class="font-bold text-gray-800">${name}</span>
+                    </div>
+                `;
+                list.appendChild(li);
+            });
+        }
+
+        // --- FORM SUBMISSIONS ---
+        async function submitForm(e) {
+            e.preventDefault();
+            if (!SCRIPT_URL) return showAlert('error', 'URL Script belum diatur.');
+
+            const btnSubmit = document.getElementById('btn-submit');
+            const originalText = btnSubmit.innerHTML;
+            
+            btnSubmit.innerHTML = '<i class="fas fa-spinner fa-spin text-lg"></i> Menyimpan...';
+            btnSubmit.disabled = true;
+            btnSubmit.classList.add('opacity-75', 'cursor-not-allowed');
+
+            let nama = document.getElementById('nama').value;
+            if (nama === 'Lainnya') nama = document.getElementById('nama_manual').value;
+            
+            const nominalStr = document.getElementById('nominal').value;
+            const tanggal = document.getElementById('tanggal').value;
+            const keterangan = document.getElementById('keterangan').value;
+
+            if (!nama || nama.trim() === '') {
+                showAlert('error', 'Nama tidak boleh kosong!');
+                btnSubmit.innerHTML = originalText; btnSubmit.disabled = false; btnSubmit.classList.remove('opacity-75', 'cursor-not-allowed');
+                return;
+            }
+
+            const payload = { action: 'saveTransaction', tanggal: tanggal, nama: nama, nominal: parseInt(nominalStr), keterangan: keterangan };
+
+            try {
+                const response = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
+                const textResponse = await response.text();
+                if(textResponse.trim().startsWith('<!DOCTYPE html>')) throw new Error("Akses Spreadsheet ditolak.");
+                
+                const result = JSON.parse(textResponse);
+                if (result.status === 'success') {
+                    document.getElementById('nominal_display').value = '';
+                    document.getElementById('nominal').value = '';
+                    document.getElementById('keterangan').value = '';
+                    document.getElementById('nama').selectedIndex = 0;
+                    document.getElementById('nama_manual').classList.add('hidden');
+                    document.getElementById('nama_manual').value = '';
+                    
+                    showAlert('success', 'Data kas berhasil disimpan!');
+                    loadDashboardData(); loadNames(); proceedShowSection('dashboard');
+                } else {
+                    showAlert('error', result.message);
+                }
+            } catch (error) {
+                showAlert('error', error.message);
+            } finally {
+                btnSubmit.innerHTML = originalText; btnSubmit.disabled = false; btnSubmit.classList.remove('opacity-75', 'cursor-not-allowed');
+            }
+        }
+
+        async function submitNewMember(e) {
+            e.preventDefault();
+            const inputNewMember = document.getElementById('new-member-name');
+            const newName = inputNewMember.value.trim();
+            const btnSubmit = document.getElementById('btn-add-member');
+            const originalText = btnSubmit.innerHTML;
+
+            if(!newName) return;
+            btnSubmit.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            btnSubmit.disabled = true;
+
+            try {
+                const response = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'addMember', nama: newName }) });
+                const result = await response.json();
+                if(result.status === 'success') {
+                    showAlert('success', 'Anggota baru ditambahkan.');
+                    inputNewMember.value = '';
+                    loadNames();
+                } else {
+                    showAlert('error', result.message);
+                }
+            } catch (error) {
+                showAlert('error', 'Gagal menyambung ke server.');
+            } finally {
+                btnSubmit.innerHTML = originalText; btnSubmit.disabled = false;
+            }
+        }
+
+        // --- PASSWORD VERIFICATION ---
+        function openPasswordModal(target) {
+            targetSection = target;
+            document.getElementById('admin-password').value = ''; 
+            document.getElementById('password-error').classList.add('hidden');
+            const modal = document.getElementById('password-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => document.getElementById('admin-password').focus(), 50);
+        }
+
+        function closePasswordModal() {
+            const modal = document.getElementById('password-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function verifyPassword(e) {
+            e.preventDefault();
+            const pass = document.getElementById('admin-password').value;
+            const btnSubmit = e.target.querySelector('button[type="submit"]');
+            const errorBox = document.getElementById('password-error');
+            const errorMsg = errorBox.querySelector('span');
+            
+            const originalBtnText = btnSubmit.innerHTML;
+            btnSubmit.innerHTML = '<i class="fas fa-spinner fa-spin text-lg"></i>';
+            btnSubmit.disabled = true;
+            btnSubmit.classList.add('opacity-75', 'cursor-not-allowed');
+            errorBox.classList.add('hidden');
+
+            try {
+                const response = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'verifyPassword', password: pass }) });
+                const textResponse = await response.text();
+                if(textResponse.trim().startsWith('<!DOCTYPE html>')) throw new Error("Izin akses Apps Script salah.");
+                
+                const result = JSON.parse(textResponse);
+                if (result.status === 'success') {
+                    isAdminUnlocked = true;
+                    closePasswordModal();
+                    
+                    const lockDesk = document.getElementById('lock-icon-desk');
+                    const lockMob = document.getElementById('lock-icon-mob');
+                    if(lockDesk) lockDesk.classList.add('hidden');
+                    if(lockMob) lockMob.classList.add('hidden');
+
+                    document.getElementById('add-member-container').classList.remove('hidden');
+                    
+                    proceedShowSection(targetSection);
+                    showAlert('success', 'Akses Admin dibuka!');
+                } else {
+                    errorMsg.innerText = 'Sandi yang dimasukkan salah!';
+                    errorBox.classList.remove('hidden');
+                }
+            } catch (error) {
+                errorMsg.innerText = 'Gagal terhubung ke Spreadsheet!';
+                errorBox.classList.remove('hidden');
+            } finally {
+                btnSubmit.innerHTML = originalBtnText;
+                btnSubmit.disabled = false;
+                btnSubmit.classList.remove('opacity-75', 'cursor-not-allowed');
+            }
+        }
+    </script>
+</body>
+</html>
